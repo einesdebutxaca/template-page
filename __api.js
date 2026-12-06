@@ -1,0 +1,113 @@
+/* global window */
+// The only way out of a tool's sandbox: every call is a message to the app
+// that hosts the tool, and every answer is a message back.
+const pendingCalls = new Map();
+const listeners = new Map();
+let lastId = 0;
+
+window.addEventListener('message', event => {
+	if (event.source !== window.parent) return;
+	const message = event.data;
+	if (message.kind === 'result') settleCall(message);
+	if (message.kind === 'update') listeners.get(message.subscription)?.(message.value);
+});
+
+function settleCall({ id, error, value }) {
+	const call = pendingCalls.get(id);
+	pendingCalls.delete(id);
+	if (error === undefined) call?.resolve(value);
+	else call?.reject(new Error(error));
+}
+
+function send(message) {
+	window.parent.postMessage({ toolApi: true, ...message }, '*');
+}
+
+function call(method, ...args) {
+	return new Promise((resolve, reject) => {
+		const id = ++lastId;
+		pendingCalls.set(id, { resolve, reject });
+		send({ kind: 'call', id, method, args });
+	});
+}
+
+/**
+ * Resolves with the id of the topic of this type and key, the same on every
+ * device that has the tool, and subscribes to it. The empty key is the one topic of
+ * that type the whole tool shares; other keys make more, for example one per
+ * game, or one per item (`topic('comments', itemHash)`).
+ */
+export const topic = (topicType, key = '') => call('topic', topicType, key);
+
+/** Resolves with `{ id, topicType, key }` for every topic this device is subscribed to. */
+export const listTopics = () => call('listTopics');
+
+/**
+ * Publishes an operation. `refs` are hashes of the operations this one is
+ * about (a reply, an edit). Rejects if the tool's rules refuse it.
+ */
+export const createOperation = (topicId, opType, payload, refs = []) =>
+	call('createOperation', topicId, opType, payload, refs);
+
+/** Resolves with `{ name, avatarBlobHash }` of the person using the tool. */
+export const profile = () => call('profile');
+
+/** A URL the tool can show a blob with, for example as an `<img>` source. */
+export const blobUrl = blobHash => `./__blobs/${blobHash}`;
+
+/**
+ * Calls `onLogs` with the topic's logs, now and after each change. There is
+ * one log per author: `{ author, ops }[]`, each with that author's valid
+ * operations, oldest first: `{ hash, author, timestamp, type, payload, deps }`.
+ * Returns a function that stops listening.
+ */
+export const subscribeLogs = (topicId, onLogs) => listen('logs', topicId, onLogs);
+
+function listen(what, topicId, onValue) {
+	const subscription = ++lastId;
+	listeners.set(subscription, onValue);
+	send({ kind: 'subscribe', what, subscription, topicId });
+	return () => {
+		listeners.delete(subscription);
+		send({ kind: 'unsubscribe', subscription });
+	};
+}
+
+/**
+ * Starts a private topic of this type (one with `"private": true`) and
+ * resolves with its id. Only its members can read or write it, and this
+ * device is its first, able to add others. Share the id so others can call
+ * `joinSpace(topicType, topicId)` and wait to be added.
+ */
+export const createSpace = topicType => call('createSpace', topicType);
+
+/**
+ * Subscribes to the private topic with this id, someone else started, and resolves
+ * with the id. It stays empty until someone in it adds this device.
+ */
+export const joinSpace = (topicType, topicId) => call('joinSpace', topicType, topicId);
+
+/**
+ * Resolves with this device's key bundle: what a member of a private topic
+ * needs to add it. How it gets to them is up to the tool, for example in an
+ * operation in a public topic.
+ */
+export const myKeyBundle = () => call('myKeyBundle');
+
+/**
+ * Adds whoever the key bundle belongs to into the private topic, and resolves
+ * with their member id. `access` is 'read', 'write' or 'manage' (may add and
+ * remove others).
+ */
+export const addMember = (topicId, keyBundle, access = 'write') =>
+	call('addMember', topicId, keyBundle, access);
+
+/** Removes a member: what is written from then on is out of their reach. */
+export const removeMember = (topicId, member) => call('removeMember', topicId, member);
+
+/**
+ * Calls `onMembers` with `{ member, access }[]`, who is in the private topic,
+ * now and after each change. It is empty until this device is in it. Returns a
+ * function that stops listening.
+ */
+export const subscribeMembers = (topicId, onMembers) => listen('members', topicId, onMembers);

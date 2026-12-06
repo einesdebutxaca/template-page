@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Preview</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				font-family: system-ui, sans-serif;
+			}
+			body {
+				margin: 0;
+				min-height: 100vh;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 12px;
+				padding: 12px;
+				box-sizing: border-box;
+				background: #f2f2f4;
+			}
+			@media (prefers-color-scheme: dark) {
+				body {
+					background: #111214;
+				}
+			}
+			header {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				align-items: center;
+				justify-content: center;
+				font-size: 14px;
+			}
+			header strong {
+				font-size: 16px;
+			}
+			button,
+			a.button {
+				font: inherit;
+				padding: 6px 12px;
+				border-radius: 999px;
+				border: 1px solid #8884;
+				background: transparent;
+				color: inherit;
+				text-decoration: none;
+				cursor: pointer;
+			}
+			#problem {
+				max-width: 390px;
+				color: #c33;
+				font-size: 14px;
+				white-space: pre-wrap;
+			}
+			iframe {
+				width: 390px;
+				max-width: 100%;
+				height: 780px;
+				max-height: calc(100vh - 110px);
+				border: 1px solid #8884;
+				border-radius: 28px;
+				background: white;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<span>Preview as <strong id="person"></strong></span>
+			<a class="button" id="another" target="_blank">Open as someone else</a>
+			<button id="reset">Start over</button>
+		</header>
+		<div id="problem" hidden></div>
+		<!-- The app gives the tool no origin of its own. Here it keeps this page's,
+		     or a plain local server's missing CORS headers would stop its
+		     modules from loading. -->
+		<iframe
+			id="tool"
+			title="tool"
+			sandbox="allow-scripts allow-forms allow-same-origin"
+		></iframe>
+		<script type="module" src="preview.js"></script>
+	</body>
+</html>
