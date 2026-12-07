@@ -1,11 +1,12 @@
-# Template: page
+# An eina de butxaca
 
-A starting point for an [eina de butxaca](https://einesdebutxaca.cat), a simple website.
+This folder is an *eina de butxaca*: a small tool that runs in the
+[Eines de Butxaca](https://einesdebutxaca.cat) app on a phone, shared as a
+`.tool` file (this folder, zipped). It started from the page template (a simple website).
 
-You don't need to read this: ask your coding agent to make you an eina de
-butxaca and to follow https://einesdebutxaca.cat/agents.md (also at
-https://github.com/einesdebutxaca/website/blob/main/agents.md). It starts from
-this template, lets you try the tool as it builds it, and gives you a QR code to scan with the
-Eines de Butxaca app.
+To change it, ask a coding agent to follow https://einesdebutxaca.cat/agents.md
+(also at https://github.com/einesdebutxaca/website/blob/main/agents.md).
 
-For agents: `AGENTS.md` says how this kind of tool is built.
+For agents: read that guide first, then `AGENTS.md`, which says how this tool
+is built. Keep this file in the tool, and update its first lines if the tool's
+purpose changes.
